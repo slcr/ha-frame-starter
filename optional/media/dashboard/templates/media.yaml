@@ -1,6 +1,6 @@
 # Media (optional/media): what's playing, with cover, progress and big buttons.
 #   frame_media        large card: cover, title, artist, progress, previous / play-pause / next, volume
-#   frame_media_mini   a compact row for Home (hidden while nothing plays)
+#   frame_media_mini   a compact row for Home (while something plays, and for 5 minutes after pausing)
 # entity: one media player, or players: [...] to follow whichever is playing (else the last paused one).
 # Tap the speaker name to switch between players (this device only).
 frame_media_base:
@@ -17,7 +17,6 @@ frame_media_base:
       ]]]
     media: |
       [[[
-        window.__frameHass = hass;
         window.__frameMedia = window.__frameMedia || ((el, ev, what) => {
           ev.stopPropagation();
           const id = el.dataset.id, h = window.__frameHass, s = h.states[id];
@@ -72,7 +71,16 @@ frame_media:
 frame_media_mini:
   template: frame_media_base
   update_timer: 10s
-  hidden: "[[[ const s = states[variables.player]; return !variables.fx || !s || !['playing', 'paused'].includes(s.state); ]]]"
+  variables:
+    # after pausing, the row stays this long with a play button to pick up where you left off, then it goes
+    paused_minutes: 5
+  hidden: |
+    [[[
+      const s = states[variables.player];
+      if (!variables.fx || !s) return true;
+      if (s.state === 'playing') return false;
+      return s.state !== 'paused' || Date.now() - new Date(s.last_changed).getTime() > variables.paused_minutes * 60000;
+    ]]]
   custom_fields:
     body: |
       [[[

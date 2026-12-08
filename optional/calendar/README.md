@@ -7,6 +7,7 @@ Day, 3 days, week or month from the `calendars` in `templates/frame.yaml`, in th
 - **Tap an empty spot** for a new event, with day and time filled in. **Tap an event** for details, then Edit or Delete.
 - **Hold an event and drag** to move it: in 15-minute steps, to another day, or into the all-day row and back.
 - **Swipe** or scroll sideways to turn pages. After 5 minutes it returns to today.
+- **On Home**, tap the next event, a bar in its day band or an event in the week: the Calendar opens on that day with its details.
 - Every change is written to the logbook and can be undone for 10 seconds.
 - Repeating events: pick Daily/Weekly/Monthly/Yearly. Changing one event of a series asks whether it's just this one or all following.
 

@@ -5,11 +5,11 @@
 Scene pictures in the room window. Tap a light tile that has `area:` and the window lists every lamp of the room. With this module it also gets tabs next to "Lamps":
 
 - **Scenes:** white light (Bright, Read, Relax …), everyday, morning, evening and calm scenes as picture tiles. A tap spreads the scene's colours over the room's lamps, shuffled every time, so tapping again gives a new mix. Lamps that only do white get the matching colour temperature.
-- **Special:** Halloween, winter holidays, party, neon & space and romance. These are dynamic: the colours slowly move from lamp to lamp until you pick something else, switch everything off, or something else gives a lamp a colour.
+- **Special:** Candle and Fireplace first: lamps that have the effect built in (Hue, many Zigbee2MQTT lamps) flicker on their own, the others turn warm and dimmed. Any other scene or colour ends the flicker. Then Halloween, winter holidays, party, neon & space and romance. These are dynamic: the colours slowly move from lamp to lamp until you pick something else, switch everything off, or something else gives a lamp a colour.
 
 Tap a lamp's round icon for its own colours: white levels in its range, a palette by hue, and the same scenes for just that lamp.
 
-The scenes and their pictures come from the Hue gallery, by way of [Hypfer/hass-scene_presets](https://github.com/Hypfer/hass-scene_presets). Frame doesn't ship the pictures; `scenes.py` downloads them once.
+The scenes and their pictures come from the Hue gallery, by way of [Hypfer/hass-scene_presets](https://github.com/Hypfer/hass-scene_presets). Frame doesn't ship the pictures; `scenes.py` downloads them once. The two flame photos are from Wikimedia Commons and do ship with Frame (in `flames/`, CC BY 4.0): [Candle flame closeup](https://commons.wikimedia.org/wiki/File:Candle_flame_closeup.jpg) by domdomegg and [Fire, Fireplace, Rostov-on-Don, Russia](https://commons.wikimedia.org/wiki/File:Fire,_Fireplace,_Rostov-on-Don,_Russia.jpg) by Vyacheslav Argenberg, both cropped.
 
 ## Install
 

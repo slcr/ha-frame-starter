@@ -120,6 +120,10 @@ automation:
     conditions:
       - condition: template
         value_template: "{{ ':' in states('input_text.frame_scenes_dynamic') }}"
+      # the loop's own commands don't even start a run: otherwise every step starts one per lamp (thousands of
+      # runs and recorder rows a day, only for the action to change nothing in the end)
+      - condition: template
+        value_template: "{{ (':' ~ trigger.event.context.id) not in states('input_text.frame_scenes_dynamic') }}"
       - condition: template
         value_template: >-
           {{ trigger.event.data.domain == 'scene'

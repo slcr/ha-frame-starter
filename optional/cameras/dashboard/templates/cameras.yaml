@@ -31,7 +31,6 @@ frame_camera:
         const snap = states[variables.snapshot] || s;
         const mo = variables.motion && states[variables.motion];
         const moving = mo && mo.state === 'on';
-        window.__frameHass = hass;
         // full screen: the biggest 16:9 that fits, closes with X, a tap beside it or Esc
         window.__frameCamOpen = window.__frameCamOpen || ((el, ev) => {
           ev.stopPropagation();

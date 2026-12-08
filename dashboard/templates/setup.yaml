@@ -29,10 +29,10 @@ frame_setup:
         const vt = (H.themes && H.themes.theme) || '';
         const checks = [
           // FRAME_RUNTIME: as in frame_rail (templates/core.yaml)
-          [(window.frame.runtime || 0) >= 2, 'Frame runtime', 'frame.js and frame.css are loaded',
+          [(window.frame.runtime || 0) >= 3, 'Frame runtime', 'frame.js and frame.css are loaded',
             'frame.js is older than the templates: run install.sh again, raise ?v= of the frame.js resource and reload.'],
           [true, 'button-card', 'Installed and rendering', ''],
-          [!!customElements.get('layout-card'), 'layout-card', 'Installed', 'HACS → search “layout-card” → Download, then reload the page.'],
+          [!!customElements.get('layout-card'), 'layout-card', 'Installed', 'Marketplace → search “layout-card” → Download, then reload the page.'],
           [fontOk('Archivo') && fontOk('Instrument Serif'), 'Fonts', 'Archivo and Instrument Serif',
             'Add the Google Fonts stylesheet as a dashboard resource (docs/getting-started.md, step 4).'],
           [!!theme, 'Theme “Frame”', vt === 'Frame' ? 'Installed and active everywhere' : 'Installed, used by these views',
@@ -151,7 +151,7 @@ frame_setup:
           ['energy', 'Energy page', 'Today’s use, solar, grid and self-sufficiency, per hour and per day, electricity prices.', !!tpl.frame_energy,
             prefs && (prefs.energy_sources || []).length ? `Energy dashboard set up (${prefs.energy_sources.length} sources)` : '', 'Set up Settings → Dashboards → Energy first'],
           ['flights', 'Planes overhead', 'Planes from Flightradar24 fly across the screen; tap one for its flight card.', flightsOn,
-            has(/^sensor\.flightradar24/).length ? 'Flightradar24 found' : '', 'Needs the Flightradar24 integration (HACS)'],
+            has(/^sensor\.flightradar24/).length ? 'Flightradar24 found' : '', 'Needs the Flightradar24 integration (Marketplace)'],
           ['timer', 'Kitchen timer', 'Tap the clock: a dial and presets; rings here and on your speakers when it’s done.', timerOn,
             S['timer.frame_timer'] ? 'Timer helpers found' : has(/^media_player\./).length ? `${pl(has(/^media_player\./).length, 'speaker', 'speakers')} to ring on` : '',
             'Works on its own; speakers are optional'],
@@ -163,7 +163,7 @@ frame_setup:
             has(/^light\./).filter((id) => (S[id].attributes.supported_color_modes || []).some((m) => m !== 'onoff')).length ? 'Dimmable lights found' : '',
             'Needs lights with colour or colour temperature'],
           ['rubbish', 'Rubbish collection', 'Next pickups with painted bins, “put out tonight” reminder.', !!tpl.frame_bins,
-            has(/^calendar\..*(waste|bin|trash|rubbish|garbage|refuse|recycl|abfall|muell|müll)/i).length ? 'Waste calendar found' : '', 'Needs a waste calendar (Waste Collection Schedule, HACS)'],
+            has(/^calendar\..*(waste|bin|trash|rubbish|garbage|refuse|recycl|abfall|muell|müll)/i).length ? 'Waste calendar found' : '', 'Needs a waste calendar (Waste Collection Schedule, Marketplace)'],
           ['appliances', 'Appliances', 'Washing machine, dishwasher, dryer … while they run or are finished.', !!tpl.frame_appliances,
             has(/(wash|dish|dryer|vacuum|robot|laundry)/i).length ? `${pl(has(/(wash|dish|dryer|vacuum|robot|laundry)/i).length, 'likely entity', 'likely entities')}` : '', 'Works with any status sensor or smart plug'],
           ['cameras', 'Cameras', 'Live tiles with motion; tap for full screen.', !!tpl.frame_camera,
@@ -171,7 +171,7 @@ frame_setup:
           ['media', 'Music', 'What’s playing, big, plus a mini player for Home.', !!tpl.frame_media,
             has(/^media_player\./).length ? `${pl(has(/^media_player\./).length, 'player', 'players')} found` : '', 'Needs media players'],
           ['screensaver', 'Screensaver', 'Photo slideshow with clock, weather and the next event.', !!tpl.frame_screensaver,
-            customElements.get('wallpanel-view') ? 'WallPanel installed' : '', 'Needs WallPanel (HACS)'],
+            customElements.get('wallpanel-view') ? 'WallPanel installed' : '', 'Needs WallPanel (Marketplace)'],
         ];
         const optHtml = OPT.map(([key, name, what, on, fit, need]) => `<div class="su-opt${on ? ' is-on' : fit ? ' is-fit' : ''}">
           <div><b>${name}</b><span>${what}</span></div>

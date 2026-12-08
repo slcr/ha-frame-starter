@@ -79,20 +79,54 @@ export const open = (el, vars) => {
   // lamps with colour temperature as Kelvin, exactly the one on the tile (kv). dyn = seconds per colour step.
   // only = [lamp] from its colour picker: just that lamp; a dynamic scene then changes colours on it.
   // At most one dynamic scene runs per room; a new one (or a plain colour or scene) ends the running one.
+  // Flames (sc.fx): the effect runs on the lamp itself (Hue candle/fire, Zigbee2MQTT candle/fireplace; Fireplace falls
+  // back to candle). Lamps without it get the tile's colour, dimmed, or 2000 K without colour. Any other scene or
+  // colour ends a running effect first: Hue reports it, Zigbee2MQTT doesn't, so Frame remembers where it set one
+  // (window.__frameFx, on this device only).
+  const FLAMES = { candle: ['candle'], fire: ['fire', 'fireplace', 'candle'] };
+  const FXON = window.__frameFx || (window.__frameFx = {});
+  const effects = (id) => ((st()[id] || {}).attributes || {}).effect_list || [];
+  const fxOn = (id) => {
+    const e = ((st()[id] || {}).attributes || {}).effect;
+    return (!!e && !['off', 'none', 'None'].includes(e)) || !!FXON[id];
+  };
+  const fxStop = (ids) => {
+    const calls = {};
+    ids.filter(fxOn).forEach((id) => {
+      delete FXON[id];
+      const e = ['off', 'stop_hue_effect', 'stop_effect'].find((x) => effects(id).includes(x));
+      if (e) (calls[e] = calls[e] || []).push(id);
+    });
+    return Promise.allSettled(Object.entries(calls).map(([effect, entity_id]) => H().callService('light', 'turn_on', { effect }, { entity_id })));
+  };
   const applyScene = (sc, dyn, only) => {
-    const pal = shuffle(sc.xy), calls = {}, col = [];
+    const pal = shuffle(sc.xy), calls = {}, col = [], stop = [];
     shuffle(only || ids0.filter(ok)).forEach((id, i) => {
-      const m = modes(id), xy = pal[i % pal.length], data = {};
-      if (m.some((x) => x !== 'onoff')) data.brightness = Math.max(1, sc.bri);
-      if (isCol(id) && (pal.length > 1 || !m.includes('color_temp'))) { data.xy_color = xy; col.push(id); }
-      else if (isWhite(id)) data.color_temp_kelvin = sc.kv || kelvin(xy);
+      const m = modes(id), xy = pal[i % pal.length], data = {}, dim = m.some((x) => x !== 'onoff');
+      const e = sc.fx && (FLAMES[sc.fx] || []).find((x) => effects(id).includes(x));
+      if (e) {
+        data.effect = e;
+        if (dim) data.brightness = Math.max(1, sc.bri);
+        FXON[id] = e;
+      } else {
+        stop.push(id);
+        if (dim) data.brightness = Math.max(1, sc.fx ? Math.round(sc.bri * 0.6) : sc.bri);
+        if (sc.fx) {
+          if (isCol(id)) data.xy_color = xy;
+          else if (isWhite(id)) data.color_temp_kelvin = 2000;
+        } else if (isCol(id) && (pal.length > 1 || !m.includes('color_temp'))) { data.xy_color = xy; col.push(id); }
+        else if (isWhite(id)) data.color_temp_kelvin = sc.kv || kelvin(xy);
+      }
       const key = JSON.stringify(data);
       (calls[key] = calls[key] || []).push(id);
     });
     if (only) { LAMP_SCENE[only[0]] = { k: sc.k, t: Date.now() }; delete ROOM_SCENE[title]; }
     else { ROOM_SCENE[title] = { k: sc.k, t: Date.now() }; ids0.forEach((id) => { delete LAMP_SCENE[id]; }); }
-    const run = Object.entries(calls).map(([data, entity_id]) =>
-      H().callService('light', 'turn_on', Object.assign(JSON.parse(data), { transition: 1 }), { entity_id }));
+    // effects without a transition; the colour only once a running effect is off
+    const run = [fxStop(stop).then(() => Promise.all(Object.entries(calls).map(([data, entity_id]) => {
+      const d = JSON.parse(data);
+      return H().callService('light', 'turn_on', d.effect ? d : Object.assign(d, { transition: 1 }), { entity_id });
+    })))];
     // start after the light commands: as a "foreign colour" they would otherwise end the new scene too
     if (dyn && col.length > 0) {
       return Promise.allSettled(run).then(() => H().callService('script', 'turn_on',
@@ -106,7 +140,7 @@ export const open = (el, vars) => {
     groups: x.groups.filter((g) => dynamic || !g.dyn).map((g) => Object.assign({}, g, { items: g.items.filter((i) => col || i.xy.length === 1) })).filter((g) => g.items.length),
   })).filter((x) => x.groups.length));
   const tile = (x, dyn) => `<div class="rl-sc" data-scene="${esc(x.k)}"${dyn ? ` data-dyn="${dyn}"` : ''}${x.img ? '' : ` style="background:linear-gradient(135deg, rgb(${kRgb(x.kv || 2700)}), rgb(250 248 243))"`}>
-    ${x.img ? `<img src="${DIR}scenes/${esc(x.img)}" loading="lazy" alt="">` : ''}${dyn ? `<i class="rl-dyn">${DYN}</i>` : ''}
+    ${x.img ? `<img src="${DIR}scenes/${esc(x.img)}" loading="lazy" alt="">` : ''}${dyn || x.fx ? `<i class="rl-dyn">${DYN}</i>` : ''}
     ${ico('mdi:check-circle').replace('<ha-icon', '<ha-icon class="rl-ok"')}<b>${esc(x.n)}${x.kv ? ` <small>${x.kv.toLocaleString(fx.lang)} K</small>` : ''}</b></div>`;
   const scenes = (x, one) => `${x.groups.map((g) => `<div class="label">${esc(g.n)}</div><div class="rl-scenes">${g.items.map((i) => tile(i, g.dyn)).join('')}</div>`).join('')}
     ${x.groups.some((g) => g.dyn) ? `<p class="rl-note">${DYN}<span>${esc(t(one ? 'dyn_lamp' : 'dyn_room'))}</span></p>` : ''}`;
@@ -190,7 +224,8 @@ export const open = (el, vars) => {
     delete ROOM_SCENE[title];
     delete LAMP_SCENE[pickId];
     if (dynOn()) stopDyn();
-    H().callService('light', 'turn_on', data, { entity_id: pickId }).catch(() => {});
+    const id = pickId;
+    fxStop([id]).then(() => H().callService('light', 'turn_on', data, { entity_id: id })).catch(() => {});
   };
   // just picked: marked even before the lamps report their new state
   const mark = () => {

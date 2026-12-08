@@ -7,8 +7,8 @@
 //     fx: "[[[ return window.frame && window.frame.fx.call(this, states, hass, variables); ]]]"
 // - frame.css is fetched once and shared by every card that inherits from the `frame` template
 //   (adoptedStyleSheets), instead of a copy of the stylesheet in each card.
-// - button-card: if HACS already registered it as a resource, it is used as-is. If it is not on the
-//   page after a few seconds, frame.js loads it from /hacsfiles/button-card/button-card.js.
+// - button-card: if the Marketplace already registered it as a resource, it is used as-is. If it is not on the
+//   page after a few seconds, frame.js loads it from /local/community/button-card/button-card.js.
 //
 // After editing frame.js or frame.css, bump ?v= in the resource URL so browsers fetch the new files.
 //
@@ -16,10 +16,10 @@
 // FRAME_RUNTIME in templates/core.yaml (frame_rail) and setup.yaml with it: when the templates are newer than
 // the frame.js the browser runs (not reinstalled, or cached under the old ?v=), the rail says so instead of
 // cards failing with ButtonCardJSTemplateError.
-const RUNTIME = 2;
+const RUNTIME = 3;
 const V = new URL(import.meta.url).search;
 const DIR = new URL('.', import.meta.url).pathname;
-const BUTTON_CARD = '/hacsfiles/button-card/button-card.js';
+const BUTTON_CARD = '/local/community/button-card/button-card.js';
 
 const canAdopt = 'adoptedStyleSheets' in Document.prototype && 'replaceSync' in CSSStyleSheet.prototype;
 const sheet = canAdopt ? new CSSStyleSheet() : null;
@@ -43,6 +43,49 @@ window.__frameGlowFlush = (root) => root && root.querySelectorAll('[data-glow]')
   el.dataset.glow.split(';').forEach((d) => { const i = d.indexOf(':'); el.style.setProperty(d.slice(0, i), d.slice(i + 1)); });
   el.removeAttribute('data-glow');
 });
+
+// window.__frameHass: the current, raw hass (taps, windows, service calls). Templates used to set it on every
+// render to their own `hass`, which is button-card's proxy of the card drawn last: everything a window read
+// from it afterwards made that card observe it for good. Assignments are ignored.
+{
+  let haEl = null;
+  Object.defineProperty(window, '__frameHass', {
+    configurable: true,
+    get() {
+      if (!haEl || !haEl.isConnected) haEl = document.querySelector('home-assistant') || document.querySelector('hc-main');
+      return haEl ? haEl.hass : undefined;
+    },
+    set() {},
+  });
+}
+
+// Numbers with fixed decimals. toLocaleString with options builds a new Intl.NumberFormat on every call in
+// Safari; the climate tiles call it hundreds of times per render (the touch values of the sparklines).
+const NF = new Map();
+const numFormat = (lang, min, max) => {
+  const k = `${lang}|${min}|${max}`;
+  let f = NF.get(k);
+  if (!f) NF.set(k, (f = new Intl.NumberFormat(lang, { minimumFractionDigits: min, maximumFractionDigits: max })));
+  return f;
+};
+
+// Entity ids of one domain from the raw states (this._hass.states, never button-card's `states` proxy).
+// Home Assistant replaces hass.states with a new object on every change; each object is sorted by domain once,
+// instead of every card walking all entities on every render.
+let domStates = null, domIdx = null;
+const domIds = (st, domain) => {
+  if (!st) return [];
+  if (st !== domStates) {
+    domStates = st; domIdx = new Map();
+    for (const id in st) {
+      const d = id.slice(0, id.indexOf('.'));
+      let a = domIdx.get(d);
+      if (!a) domIdx.set(d, (a = []));
+      a.push(id);
+    }
+  }
+  return domIdx.get(domain) || [];
+};
 
 // Clock menu (frame_rail): the pages listed in `menu_pages`, then a link to Home Assistant's settings. It lives
 // outside the rail so it stays visible over the phone's scrolling top bar. frame_rail puts the entries into
@@ -138,6 +181,8 @@ const TEXT = {
   home: 'Home', away: 'Away', unknown: 'Unknown', unavailable: 'Unavailable', never: 'Never',
   up_next: 'Up next', happening: 'Happening now', min_left: 'min left', min: 'min', until_time: 'until', at: '',
   nothing_planned: 'Nothing planned.', enjoy: 'Enjoy the quiet.', next_7_days: 'Next 7 days',
+  h: 'h', now_left: 'Now, {0} left', in_time: 'In {0}', today_at: 'Today at {0}', since_until: 'since {0}, until {1}',
+  nothing_today: 'Nothing on today.', nothing_today_sub: 'Enjoy the day off.', all_done: 'All done for today.', all_done_sub: 'Enjoy your evening!',
   no_events: 'No events', no_events_sub: 'in the next 7 days', today_all_day: 'Today',
   weather_na: 'Weather not available', forecast_na: 'No hourly forecast', high: 'High', low: 'Low', feels: 'Feels like',
   rain_from: 'Rain from {0}.', rain_now: 'Rain until {0}.', snow_from: 'Snow from {0}.', snow_now: 'Snow until {0}.',
@@ -164,7 +209,7 @@ const TEXT = {
   // health window (optional/health)
   hl_weight: 'Weight', hl_steps: 'Steps today', hl_steps_unit: 'steps', hl_sleep: 'Sleep', hl_rhr: 'Resting heart rate', hl_hr: 'Heart rate', hl_hrv: 'HRV',
   hl_move: 'Move', hl_exercise: 'Exercise', hl_stand: 'Stand', hl_activity: 'Activity today', hl_goal: 'Goal {0} kg', hl_to_go: '{0} kg to go', hl_reached: 'reached',
-  hl_last_night: 'Last night', hl_hours_sleep: 'h of sleep', hl_30_nights: 'Last 30 nights', hl_30_days: '30 days', hl_48_hours: '48 h', hl_since: 'since {0}',
+  hl_last_night: 'Last night', hl_night: 'Night {0}', hl_hours_sleep: 'h of sleep', hl_30_nights: 'Last 30 nights', hl_30_days: '30 days', hl_48_hours: '48 h', hl_since: 'since {0}',
   hl_st_Awake: 'Awake', hl_st_REM: 'REM', hl_st_Core: 'Core', hl_st_Deep: 'Deep',
   hl_no_stages: 'The stages over the night appear once Health Auto Export sends single sleep stages (see optional/health).',
   hl_from_scale: 'Weight from the scale.', hl_from_scale_health: 'Weight from the scale, everything else from Apple Health.',
@@ -187,7 +232,9 @@ window.frame = {
 
     const pad = (n) => String(n).padStart(2, '0');
     const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-    const nf = (v, d) => Number(v).toLocaleString(lang, { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 });
+    // An event you can tap (window.__frameGoEvent): who, start and title, so the calendar can find it again
+    const evData = (e) => ` data-who="${esc(e.who)}" data-from="${e.from.getTime()}" data-title="${esc(e.title)}"`;
+    const nf = (v, d) => numFormat(lang, d || 0, d || 0).format(Number(v));
 
     // ------------------------------------------------------------ dates
     const time = (d) => d.toLocaleTimeString(lang, { hour: 'numeric', minute: '2-digit', hour12: h12 });
@@ -399,8 +446,8 @@ window.frame = {
         const dry = win.findIndex((x) => !wet(x));
         extra.push(dry > 0 ? t(`${kind}_now`, hourLabel(win[dry].t)) : kind === 'rain' ? t(windy ? 'wear_rainjacket' : 'wear_umbrella') : t(kind));
       } else if (rain > 0) extra.push(t(`${kind}_from`, hourLabel(win[rain].t)));
-      if (windy) extra.push(t('windy'));
-      else if (sunny) extra.push(t('sunscreen'));
+      // strong gusts aren't in the text (too long next to the clock), the wind figure shows them; then no sunscreen either
+      if (!windy && sunny) extra.push(t('sunscreen'));
       // no umbrella picture in gusts or thunderstorms; snow only where there is a snow picture
       const F = FIGS[fig];
       const variant = windy ? F.wind : kind === 'storm' ? null : rain >= 0 ? (kind === 'snow' ? F.snow : kind === 'sleet' ? null : F.rain) : sunny ? F.sun : null;
@@ -501,9 +548,9 @@ window.frame = {
     const areaLights = (area) => {
       const reg = (hass && hass.entities) || {}, devs = (hass && hass.devices) || {};
       const raw = (card && card._hass && card._hass.states) || (hass && hass.states) || {};
-      return Object.keys(raw).filter((id) => {
+      return domIds(raw, 'light').filter((id) => {
         const e = reg[id];
-        return id.startsWith('light.') && !Array.isArray(raw[id].attributes.entity_id) && e && !e.hidden && !e.entity_category
+        return !Array.isArray(raw[id].attributes.entity_id) && e && !e.hidden && !e.entity_category
           && (e.area_id || (devs[e.device_id] || {}).area_id) === area;
       }).sort();
     };
@@ -691,7 +738,6 @@ window.frame = {
     }
 
     // ------------------------------------------------------------ actions
-    window.__frameHass = hass;
     const moreInfo = (el, id) => el.dispatchEvent(new CustomEvent('hass-more-info', { detail: { entityId: id }, bubbles: true, composed: true }));
     window.__frameInfo = window.__frameInfo || ((el) => moreInfo(el, el.dataset.id));
     // Navigate inside the dashboard without reloading (rail): path relative to the dashboard
@@ -702,10 +748,40 @@ window.frame = {
       window.dispatchEvent(new CustomEvent('location-changed', { detail: { replace: false } }));
     });
 
-    return { t, lang, h12, pad, esc, nf, time, clock, hourLabel, weekday, dateLong, dateShort, day0, dayDiff, dayLabel, when, dur,
+    // Tap an event on Home (an element with data-who/-from/-title): open the Calendar page (optional/calendar) on
+    // its day, in the view it was left in; frame_calendar opens the details once the event has loaded
+    // (window.__frameCalGoto). Without a Calendar page, nothing happens.
+    window.__frameGoEvent = (ev) => {
+      const el = ev.target.closest('[data-from]');
+      if (!el || ev.button > 0) return;
+      const find = (o) => {
+        if (!o || typeof o !== 'object') return null;
+        if (o.template === 'frame_calendar' || (Array.isArray(o.template) && o.template.includes('frame_calendar'))) return o;
+        for (const k in o) { const hit = find(o[k]); if (hit) return hit; }
+        return null;
+      };
+      const view = ((lovelace() || {}).views || []).find((v) => v.path && find(v.cards || v.sections));
+      if (!view) return;
+      const now = new Date(), from = new Date(Number(el.dataset.from));
+      const at = from < now ? now : from; // running or multi-day: show today
+      const S = window.__frameCalState
+        || (window.__frameCalState = { mode: ((find(view.cards || view.sections) || {}).variables || {}).view || 'week', off: 0, at: 0 });
+      const mode = ['day', 'three', 'week', 'month'].includes(S.mode) ? S.mode : 'week';
+      const d = Math.round((day0(at) - day0(now)) / 864e5);
+      S.off = mode === 'day' ? d : mode === 'three' ? Math.floor(d / 3)
+        : mode === 'month' ? (at.getFullYear() - now.getFullYear()) * 12 + at.getMonth() - now.getMonth()
+          : Math.floor((d + (now.getDay() - firstWeekday() + 7) % 7) / 7);
+      S.at = Date.now();
+      window.__frameCalGoto = { who: el.dataset.who, from: from.getTime(), title: el.dataset.title, at: Date.now() };
+      window.__frameGo(view.path);
+      // the calendar card may still be on the page from an earlier visit: redraw it on the new page
+      setTimeout(() => window.__frameCalSet && window.__frameCalSet(null, null), 50);
+    };
+
+    return { t, lang, h12, pad, esc, evData, nf, time, clock, hourLabel, weekday, dateLong, dateShort, day0, dayDiff, dayLabel, when, dur,
       ok, fmt, num, nameOf, person, people, family, pstyle, avatar, cached, hist, changes, runs, forecast, events, agenda, firstWeekday,
       wxIcon, wxRank, wxName, wxUnits, wxHours, wet, outfit, figImg,
-      lit, glow, glowStyle, areaLights, coverPos, isOpen, isFolded, asset, tapAttr, more, TIP, tipPlot, spark, flat, moreInfo, lovelace, views, load };
+      lit, glow, glowStyle, areaLights, domIds, coverPos, isOpen, isFolded, asset, tapAttr, more, TIP, tipPlot, spark, flat, moreInfo, lovelace, views, load };
   },
 };
 
@@ -784,7 +860,7 @@ try {
 }
 if (existing) refreshAll();
 else {
-  // HACS usually registers button-card as its own resource; give it a moment, then load it ourselves
+  // the Marketplace usually registers button-card as its own resource; give it a moment, then load it ourselves
   const loaded = await Promise.race([customElements.whenDefined('button-card').then(() => true), new Promise((r) => setTimeout(() => r(false), 3000))]);
   if (!loaded) await import(BUTTON_CARD).catch((e) => console.error('Frame: could not load button-card from', BUTTON_CARD, e));
   customElements.define = define;

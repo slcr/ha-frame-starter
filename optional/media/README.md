@@ -2,7 +2,7 @@
 
 ![Music](../../docs/screenshots/music.png)
 
-A music page with cover, title, artist, progress, big buttons and volume, plus a mini player for Home that only shows while something plays. List several players and it follows the one that's playing. Tap the speaker name to switch.
+A music page with cover, title, artist, progress, big buttons and volume, plus a mini player for Home that shows while something plays and for 5 minutes after you pause (with a play button to carry on; `paused_minutes` changes it). List several players and it follows the one that's playing. Tap the speaker name to switch.
 
 ## Install
 

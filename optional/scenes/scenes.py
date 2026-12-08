@@ -11,9 +11,12 @@ not shipped with Frame. Standard library only; downloads only what is missing (-
 The choice and order are in TABS below. A group with `dyn` (seconds per colour step) is dynamic: the colours
 slowly move between the lamps (needs packages/frame_scenes.yaml). 'K' groups are white light: lamps with only a
 colour temperature get the Kelvin on the tile. ('K', <kelvin>, <name>) adds a white level the library doesn't have.
+('FX', <effect>, <name>) is a flame: the effect runs on the lamp itself (candle, fire), lamps without it get a warm,
+dimmed colour (applyScene in www/frame/room.js). Their photos ship with Frame in flames/ (credits in the README).
 """
 import json
 import os
+import shutil
 import sys
 import urllib.request
 
@@ -52,6 +55,7 @@ TABS = [
         ]),
     ]),
     ('special', 'Special', [
+        ('Flames', 'FX', [('FX', 'candle', 'Candle'), ('FX', 'fire', 'Fireplace')]),
         ('Halloween', 8, [
             ('Halloween', 'Witching hour', 'Witching hour'), ('Halloween', 'Glowing grins', 'Glowing grins'),
             ('Halloween', 'Trick or treat', 'Trick or treat'), ('Halloween', 'Spellbound', 'Spellbound'),
@@ -105,6 +109,12 @@ def planck(k):
     return [round(x, 4), round(y, 4)]
 
 
+# Flames: brightness (0-254), colour (xy) for lamps without the effect, and the photo in flames/
+# (Wikimedia Commons, CC BY 4.0: "Candle flame closeup" by domdomegg, "Fire, Fireplace, Rostov-on-Don, Russia" by
+# Vyacheslav Argenberg)
+FX = {'candle': (110, planck(2000), 'flame-candle.webp'), 'fire': (150, [0.585, 0.395], 'flame-fire.webp')}
+
+
 def get(url):
     with urllib.request.urlopen(url, timeout=30) as r:
         return r.read()
@@ -127,6 +137,9 @@ def main():
                 if cat == 'K':
                     # no picture: the tile shows the white as a gradient
                     it = {'k': 'k%d' % name, 'n': label, 'bri': 254, 'xy': [planck(name)], 'kv': name}
+                elif cat == 'FX':
+                    shutil.copy(os.path.join(HERE, 'flames', FX[name][2]), out_dir)
+                    it = {'k': 'flame-' + name, 'n': label, 'img': FX[name][2], 'bri': FX[name][0], 'xy': [FX[name][1]], 'fx': name}
                 else:
                     p = find[(cats[cat], name)]
                     sid = p['id'][:8]

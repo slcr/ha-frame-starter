@@ -10,7 +10,7 @@
 #         icon: mdi:view-dashboard-variant-outline
 #         show_in_sidebar: true
 #
-# Optional: kiosk-mode (HACS) hides HA's header and sidebar. Add ?disable_km to the URL to edit.
+# Optional: kiosk-mode (Marketplace) hides HA's header and sidebar. Add ?disable_km to the URL to edit.
 kiosk_mode:
   hide_header: true
   hide_sidebar: true

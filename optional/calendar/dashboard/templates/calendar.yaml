@@ -69,6 +69,13 @@ frame_calendar:
         const end = fx.day0(start, N);
         const evs = fx.events(start, end);
         if (ui.init) ui.evs = evs || [];
+        // an event tapped on Home (window.__frameGoEvent): open its details once it has loaded
+        const g = window.__frameCalGoto;
+        if (g && evs && ui.show) {
+          const hit = evs.find((e) => e.who === g.who && e.from.getTime() === g.from && e.title === g.title);
+          if (hit || Date.now() - g.at > 15000) window.__frameCalGoto = null;
+          if (hit) setTimeout(() => ui.show(hit));
+        }
         const idx = (e) => (evs || []).indexOf(e);
         const tapAt = (d, extra) => ` data-day="${d.getTime()}"${extra || ''} onpointerup="window.__frameCalUI && __frameCalUI.tap && __frameCalUI.tap(event,this)"`;
         const gestures = ' onpointerdown="window.__frameCalUI && __frameCalUI.swipe && __frameCalUI.swipe(event,this)" onwheel="window.__frameCalUI && __frameCalUI.wheel && __frameCalUI.wheel(event,this)"';

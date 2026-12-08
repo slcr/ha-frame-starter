@@ -123,8 +123,15 @@ export const open = (el, vars) => {
     }
     const legend = STAGES.filter((k) => hrs[k] != null).map((k) => `<div class="sl-st"><i class="st-${k}"></i>${esc(name(k))}<b>${hm(hrs[k])}</b></div>`).join('');
     const span = t0 && t1 ? `${fx.time(t0)} – ${fx.time(t1)}` : '';
+    // Which night: Apple Health doesn't always send last night right away, so an older night says which one it is,
+    // from the day you fell asleep to the day you woke up ("Night Mon 27 – Tue 28 Oct")
+    const dayOf = (d, o) => d.toLocaleDateString(fx.lang, Object.assign({ weekday: 'short', day: 'numeric' }, o));
+    const night = !t1 || t1.toDateString() === new Date().toDateString() ? t('hl_last_night')
+      : t0 && t0.toDateString() !== t1.toDateString()
+        ? t('hl_night', `${dayOf(t0, t0.getMonth() !== t1.getMonth() ? { month: 'short' } : {})} – ${dayOf(t1, { month: 'short' })}`)
+        : t('hl_night', dayOf(t1, { month: 'short' }));
     return `<section class="sl">
-      <div class="sl-top"><div><span class="label">${esc(t('hl_last_night'))}</span><b class="sl-dur">${hm(total)}<small>${esc(t('hl_hours_sleep'))}</small></b>
+      <div class="sl-top"><div><span class="label">${esc(night)}</span><b class="sl-dur">${hm(total)}<small>${esc(t('hl_hours_sleep'))}</small></b>
         ${span ? `<span class="pp-sub">${span}</span>` : ''}</div><div class="sl-legend">${legend}</div></div>
       ${graph}
       ${phases.length ? '' : `<span class="pp-note">${esc(t('hl_no_stages'))}</span>`}

@@ -5,7 +5,7 @@
 // "This device" also rings here in the browser, at the device's volume (iOS doesn't let pages set it), and only
 // after it was touched once (autoplay rules).
 // When the timer is done, the window opens by itself on every device showing Frame. While the window is closed,
-// a floating bar (like the mini player) shows the time left.
+// a floating bar (like the mini player) shows the time left, also over the screensaver (WallPanel).
 // Loaded by frame.js when `timer:` is set in the household settings (templates/frame.yaml).
 const C = window.__frameTimerConfig || {};
 const DIR = C.dir || '/local/frame/';
@@ -53,19 +53,30 @@ const hhmm = (ms) => {
 const onFrame = () => location.pathname.split('/')[1] === C.dashboard;
 
 // ---------- sound on this device. AudioContext only after a touch (iOS), then it stays open.
+// Any touch anywhere on the page counts (tapping the screensaver away too), not only in the timer: after a reload
+// (a frontend update, say) or when iOS suspended the context, it would otherwise stay silent when it rings.
 let ctx = null;
 const bufs = {};
 const unlock = () => {
   try {
     if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
-    if (ctx.state !== 'running') ctx.resume();
+    if (ctx.state !== 'running') {
+      ctx.resume();
+      // iOS only allows sound once something plays during the touch: a silent sample
+      const s = ctx.createBufferSource();
+      s.buffer = ctx.createBuffer(1, 1, 22050);
+      s.connect(ctx.destination);
+      s.start(0);
+    }
   } catch (e) { ctx = null; }
 };
+['touchend', 'pointerup', 'click', 'keydown'].forEach((type) => window.addEventListener(type, unlock, { capture: true, passive: true }));
 const load = (n) => bufs[n] || (bufs[n] = fetch(`${DIR}timer/${n}.mp3`).then((r) => r.arrayBuffer())
   .then((a) => new Promise((ok, bad) => ctx.decodeAudioData(a, ok, bad))).catch((e) => { delete bufs[n]; throw e; }));
 let playing = null;
 const play = (n) => {
   if (!ctx) return;
+  if (ctx.state !== 'running') ctx.resume().catch(() => {});
   load(n).then((b) => {
     if (playing) try { playing.stop(); } catch (e) { /* already over */ }
     const src = ctx.createBufferSource();
@@ -290,7 +301,8 @@ window.__frameTimer = () => { unlock(); open(); };
 
 // ---------- Floating bar, bottom right, while the timer runs, is paused or rings and the window is closed.
 // Tap it to open the window; pause/resume and stop right there. Drag it elsewhere; the spot is kept per device
-// (0–1 of the free space).
+// (0–1 of the free space). While the screensaver runs, it sits on top of it (WallPanel has z-index 1000), fixed at
+// the bottom right; tapping it ends the screensaver, the buttons still work.
 const mini = document.createElement('div');
 mini.id = 'frame-timer-mini';
 mini.style.cssText = 'position:relative;z-index:15;';
@@ -301,9 +313,18 @@ document.body.appendChild(mini);
 const mbox = mroot.getElementById('m');
 let mkey = '';
 const RC = 2 * Math.PI * 21, GAP = 12;
+// Is the screensaver running? (wallpanel-view in the shadow root of home-assistant-main)
+let wp = null;
+const wpRunning = () => {
+  if (!wp || !wp.isConnected) {
+    const ha = document.querySelector('home-assistant'), main = ha && ha.shadowRoot && ha.shadowRoot.querySelector('home-assistant-main');
+    wp = main && main.shadowRoot && main.shadowRoot.querySelector('wallpanel-view');
+  }
+  return !!wp && typeof wp.screensaverRunning === 'function' && !!wp.screensaverRunning();
+};
 const place = (el) => {
   const pos = ls(LS.pos);
-  if (!pos || !(pos.x >= 0 && pos.x <= 1 && pos.y >= 0 && pos.y <= 1)) return;
+  if (el.classList.contains('is-amb') || !pos || !(pos.x >= 0 && pos.x <= 1 && pos.y >= 0 && pos.y <= 1)) return;
   const b = el.getBoundingClientRect();
   Object.assign(el.style, { right: 'auto', bottom: 'auto',
     left: `${GAP + pos.x * Math.max(0, innerWidth - 2 * GAP - b.width)}px`, top: `${GAP + pos.y * Math.max(0, innerHeight - 2 * GAP - b.height)}px` });
@@ -313,10 +334,12 @@ window.addEventListener('resize', () => { const el = mbox.querySelector('.tmm');
 const drawMini = () => {
   const r = hass() && read();
   const on = r && onFrame() && !ui && (r.ring || r.st === 'active' || r.st === 'paused');
-  const key = on ? `${r.ring}|${r.st}` : '';
+  const amb = on && wpRunning();
+  mini.style.zIndex = amb ? '1001' : '15';
+  const key = on ? `${r.ring}|${r.st}|${amb}` : '';
   if (key !== mkey) {
     mkey = key;
-    mbox.innerHTML = !on ? '' : `<div class="tmm${r.ring ? ' is-ring' : r.st === 'paused' ? ' is-paused' : ''}">
+    mbox.innerHTML = !on ? '' : `<div class="tmm${r.ring ? ' is-ring' : r.st === 'paused' ? ' is-paused' : ''}${amb ? ' is-amb' : ''}">
         <div class="tmm-ring" data-a="open"><svg viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="21"/>
           <circle class="tmm-arc" cx="26" cy="26" r="21" transform="rotate(-90 26 26)"/></svg>
           ${icon(r.ring ? 'mdi:bell-ring' : 'mdi:timer-outline')}</div>
@@ -337,7 +360,7 @@ const drawMini = () => {
 // dragging from 8 px; the release after a drag is caught in the capture phase so no button fires
 mroot.addEventListener('pointerdown', (ev) => {
   const el = ev.target.closest('.tmm');
-  if (!el || ev.button > 0) return;
+  if (!el || ev.button > 0 || el.classList.contains('is-amb')) return;
   const r = el.getBoundingClientRect(), sx = ev.clientX, sy = ev.clientY;
   let on = false, l = r.left, tp = r.top;
   const move = (e) => {
@@ -381,11 +404,15 @@ mroot.addEventListener('pointerup', (e) => {
 });
 setInterval(drawMini, 500);
 
-// Done: open the window on every device showing Frame (once per ring; closed stays closed)
+// Done: open the window on every device showing Frame (once per ring; closed stays closed). A running screensaver
+// ends, or the window would be under it.
 let rung = false;
 setInterval(() => {
   const h = hass();
   const ring = !!(h && h.states[RING] && h.states[RING].state === 'on');
-  if (ring && !rung && onFrame()) open();
+  if (ring && !rung && onFrame()) {
+    if (wpRunning()) wp.stopScreensaver();
+    open();
+  }
   rung = ring;
 }, 1000);

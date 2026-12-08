@@ -1,4 +1,4 @@
-# Screensaver (optional/screensaver): a photo slideshow with WallPanel (HACS) and Frame's clock on top:
+# Screensaver (optional/screensaver): a photo slideshow with WallPanel (Marketplace) and Frame's clock on top:
 # big time, date, current weather and the next event of the day. The WallPanel settings that go into
 # frame.yaml are in optional/screensaver/README.md.
 frame_screensaver:

@@ -10,7 +10,7 @@ The tag next to it shows flight and route. **Tap it** for the flight card: route
 
 ## Install
 
-1. Install **Flightradar24** from HACS and add it (Settings → Devices & services). Set a small radius around your home, e.g. 5000 m.
+1. Install **Flightradar24** from the Marketplace and add it (Settings → Devices & services). Set a small radius around your home, e.g. 5000 m.
 2. `./install.sh flights`
 3. In `templates/frame.yaml`, uncomment `flights:` and set the same radius in km:
 

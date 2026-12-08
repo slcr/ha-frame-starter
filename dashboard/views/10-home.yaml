@@ -31,7 +31,7 @@
         grid-area: main
       layout:
         grid-template-columns: repeat(24, minmax(0, 1fr))
-        grid-template-rows: 200px 250px minmax(0, 1fr)
+        grid-template-rows: 200px 196px minmax(0, 1fr)
         grid-template-areas: |
           "clock clock clock clock clock clock clock clock clock wx wx wx wx wx wx wx wx wx wx who who who who who"
           "next next next next next next next next next next next next next next side side side side side side side side side side"

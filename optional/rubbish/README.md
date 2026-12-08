@@ -6,7 +6,7 @@ The next pickups from a calendar, each day with a painted bin. On the evening be
 
 ## Install
 
-1. A calendar with your pickups. [Waste Collection Schedule](https://github.com/mampfes/hacs_waste_collection_schedule) (HACS) covers many cities; a Local calendar you fill in yourself works too.
+1. A calendar with your pickups. [Waste Collection Schedule](https://github.com/mampfes/hacs_waste_collection_schedule) (Marketplace) covers many cities; a Local calendar you fill in yourself works too.
 2. `./install.sh rubbish`
 3. Add the card to Home's right column (`views/10-home.yaml`, the `side` grid):
 

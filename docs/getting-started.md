@@ -2,15 +2,15 @@
 
 About 15 minutes from zero to a dashboard on the wall. You'll need file access to your `/config` folder: the **Studio Code Server**, **File editor**, **Samba** or **Advanced SSH & Web Terminal** add-on all work.
 
-## 1. Install the cards (HACS)
+## 1. Install the cards (Marketplace)
 
-In HACS, search for and download:
+In the Marketplace (Home Assistant's built-in store for community cards and integrations, formerly HACS), search for and download:
 
 - **button-card** (required)
 - **layout-card** (required)
 - **kiosk-mode** (optional: hides Home Assistant's header and sidebar on the wall tablet)
 
-HACS registers each card as a dashboard resource. Leave those entries in place.
+The Marketplace registers each card as a dashboard resource. Leave those entries in place.
 
 ## 2. Copy the files
 
@@ -76,7 +76,7 @@ lovelace:
       type: module
     - url: https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Instrument+Serif:ital@0;1&display=swap
       type: css
-    # plus button-card and layout-card from /hacsfiles/...
+    # plus button-card and layout-card from /local/community/...
 ```
 
 ## 5. Open the Setup page
@@ -128,7 +128,7 @@ Changes to a YAML dashboard show up after a browser refresh. If an edit to an in
 
 ### "Custom element doesn't exist: button-card" or "layout-card"
 
-The card isn't installed or its resource is missing. Check HACS, then reload with the cache cleared.
+The card isn't installed or its resource is missing. Check the Marketplace, then reload with the cache cleared. Resources from the old HACS path (`/hacsfiles/...`) should now point to `/local/community/...`; Home Assistant shows a repair for it.
 
 ### Cards are empty or unstyled
 

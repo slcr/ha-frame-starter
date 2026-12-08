@@ -1,5 +1,5 @@
 # Rubbish collection (optional/rubbish): the next pickups from a calendar, with painted bins.
-# Works with any calendar whose events name the bin: Waste Collection Schedule (HACS) creates one, a
+# Works with any calendar whose events name the bin: Waste Collection Schedule (Marketplace) creates one, a
 # local calendar you fill yourself works too. Put the card on Home (see optional/rubbish/README.md).
 #
 #   Normal:          the next `groups` pickup days, bins and day ("Wednesday · in 4 days")

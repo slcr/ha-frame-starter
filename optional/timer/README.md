@@ -4,7 +4,9 @@
 
 Tap the big clock on Home for a kitchen timer. The time left shows big inside a dial: drag the ring to set the time (one turn is 60 minutes, keep turning for more), or tap a preset to start right away. While it runs the arc shrinks, and you can pause, stop or add a minute or five.
 
-The timer runs in Home Assistant, not in the browser. It rings even when the tablet sleeps or the page reloads, and every device showing Frame sees the same timer. When it's done, the window opens by itself on every one of them, and the chosen sound plays on your speakers at full volume as an announcement, so the music carries on afterwards. "This device" rings in the browser too. With the window closed, a small floating bar shows the time left; drag it anywhere.
+The timer runs in Home Assistant, not in the browser. It rings even when the tablet sleeps or the page reloads, and every device showing Frame sees the same timer. When it's done, the window opens by itself on every one of them, and the chosen sound plays on your speakers at full volume as an announcement, so the music carries on afterwards. "This device" rings in the browser too. With the window closed, a small floating bar shows the time left; drag it anywhere. While the [screensaver](../screensaver/) runs, the bar sits on top of the photos in the bottom right corner, and a timer that's done ends the screensaver.
+
+![Timer over the screensaver](../../docs/screenshots/timer-screensaver.jpg)
 
 ## Install
 
@@ -27,7 +29,7 @@ The timer runs in Home Assistant, not in the browser. It rings even when the tab
 
 Reload, tap the clock. Which speakers ring is chosen in the timer window and kept in `input_text.frame_timer_speakers`.
 
-The browser only plays sound after the page was touched once (autoplay rules), and iOS plays it at the tablet's own volume.
+The browser only plays sound after the page was touched once (autoplay rules), and iOS plays it at the tablet's own volume. Any touch counts, tapping the screensaver away too, so after a reload the first tap anywhere is enough.
 
 ## Options (`timer:`)
 

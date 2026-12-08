@@ -2,7 +2,7 @@
 
 > **From the Reddit post:** this repo came out of [Wes Bos inspired me to go full Home Assistant](https://www.reddit.com/r/homeassistant/comments/1x89liy/wes_bos_inspired_me_to_go_full_home_assistant/) on r/homeassistant. The full version of Frame runs on my own wall every day, with a lot more pages and content than you'll find here. This is "just" the starter: the core layout, the shared runtime and a set of optional modules, ready for you to build your own on top of.
 
-A calm, paper-and-ink dashboard for a tablet on the wall. A big clock, the weather and what to wear, who's home, the next event with a countdown and your week, plus lights, blinds, locks, windows and room climate, all readable from across the room.
+A calm, paper-and-ink dashboard for a tablet on the wall. A big clock, the weather and what to wear, who's home, today's next event over a band for the whole day, your week, plus lights, blinds, locks, windows and room climate, all readable from across the room.
 
 It's built from [button-card](https://github.com/custom-cards/button-card) templates and [layout-card](https://github.com/thomasloven/lovelace-layout-card), with a small shared runtime. A **Setup page** checks your install, finds the example entities you still need to replace and writes the YAML for you from your own Home Assistant.
 
@@ -35,7 +35,9 @@ Add what fits your home: each is a folder in [`optional/`](optional/) that adds 
 | ![Flight card](docs/screenshots/flight-card.jpg) | The flight card shows route and progress, delay, landing time, aircraft, altitude and speed. |
 | ![Health](docs/screenshots/health.png) | **[Health](optional/health/):** tap a person for their activity rings, weight, heart rate, HRV and last night's sleep stages, each with 30 days. From Apple Health via the iPhone app Health Auto Export; the README walks through the setup. |
 | ![Scenes](docs/screenshots/room-scenes.png) | **[Scenes](optional/scenes/):** tap a room's light tile for every lamp in it, their colours, and scenes as pictures: white light, morning, evening, and dynamic ones that let the colours wander between the lamps. |
+| ![Candle and Fireplace](docs/screenshots/room-special.png) | **Candle and Fireplace:** lamps with the effect built in flicker on their own, the others turn warm and dimmed. |
 | ![Kitchen timer](docs/screenshots/timer.png) | **[Kitchen timer](optional/timer/):** tap the clock, turn the dial or tap "Pasta". It runs in Home Assistant, rings on your speakers and every tablet, and floats in a corner while it counts down. |
+| ![Timer over the screensaver](docs/screenshots/timer-screensaver.jpg) | The timer bar stays on top of the photo slideshow, so you can see the time left from across the room. |
 | ![Rubbish and appliances on Home](docs/screenshots/home.png) | **[Rubbish](optional/rubbish/)** with painted bins and a "put out tonight" reminder, **[appliances](optional/appliances/)** while they run or are finished, and a **[mini player](optional/media/)**. |
 | ![Music](docs/screenshots/music.png) | **[Music](optional/media/):** what's playing, big, following whichever player is on. |
 | ![Cameras](docs/screenshots/cameras.jpg) | **[Cameras](optional/cameras/):** live tiles with motion; tap for full screen. |
@@ -57,7 +59,7 @@ It works on phones too. Under 768 px everything becomes one scrolling column and
 | `frame_clock` | Big clock and date, with two children dressed for the weather |
 | `frame_weather` | Current weather, high/low, next 12 hours in 2-hour steps, what to wear and when rain starts; tap for the weather window |
 | `frame_people` | Who's home, and the zone for everyone else |
-| `frame_next` | The next calendar event in its person's colour, with a countdown |
+| `frame_next` | Today's next event as a headline over a band for the day, louder as it gets closer |
 | `frame_agenda` | The next 7 days, grouped by day |
 | `frame_countdown` | The next birthday or holiday, with a painted picture |
 | `frame_scene` | Scene or script button that knows when it's active |
@@ -74,7 +76,7 @@ It works on phones too. Under 768 px everything becomes one scrolling column and
 
 ## Quick start
 
-You need Home Assistant 2024.4 or newer, [HACS](https://hacs.xyz) with **button-card** and **layout-card**, and optionally **kiosk-mode** to hide the header and sidebar.
+You need Home Assistant 2024.4 or newer, the Marketplace (formerly [HACS](https://hacs.xyz)) with **button-card** and **layout-card**, and optionally **kiosk-mode** to hide the header and sidebar.
 
 1. Get the repo onto your Home Assistant and run `./install.sh` (add optional modules by name: `./install.sh calendar energy`).
 2. Register the dashboard in `configuration.yaml` and add two resources: `/local/frame/frame.js?v=1` and the Google Fonts stylesheet.

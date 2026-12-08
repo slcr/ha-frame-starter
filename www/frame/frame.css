@@ -141,6 +141,55 @@ ha-card { font-family: var(--sans); color: var(--ink); -webkit-font-smoothing: a
 .hero--foot > .hero-foot { flex-basis: 100%; max-height: 31px; }
 .hero--empty { background: var(--ink); color: var(--paper); flex-direction: column; justify-content: center; }
 .hero--empty .hero-title { white-space: normal; font-size: 58px; }
+/* Today's next event (frame_next): headline + band for the day, no second big number next to the clock.
+   Louder as it gets closer: nx--calm (card + colour stripe), nx--soon (60 min or less, tinted), nx--now (running, full colour) */
+.nx { height: 100%; box-sizing: border-box; display: flex; flex-direction: column; gap: 5px; border-radius: var(--r); padding: 16px 28px 8px 34px; overflow: hidden;
+  background: var(--card); color: var(--ink); box-shadow: inset 8px 0 0 var(--c); transition: background-color .6s, color .6s; }
+.nx--soon { background: rgb(var(--c-rgb) / .16); }
+.nx--now { background: var(--c); color: var(--c-ink); box-shadow: none; padding-left: 28px; }
+.nx { position: relative; }
+/* today's all-day events: top right in the corner, they cost no line */
+.nx-top { position: absolute; top: 14px; right: 20px; max-width: 40%; display: flex; z-index: 1; }
+.nx-top > .label { flex: none; }
+.nx--soon .nx-top > .label { color: var(--c); }
+.nx--now .label { color: inherit; opacity: .8; }
+.nx-top .hero-foot { margin: 0 0 0 auto; flex-wrap: nowrap; max-height: none; justify-content: flex-end; min-width: 0; }
+.nx-top .hero-foot .label { display: none; }
+.nx-top .hero-ad { padding: 3px 10px; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 0 1 auto; min-width: 0; }
+.nx-head { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; overflow: hidden;
+  font-family: var(--serif); font-size: 48px; line-height: 1.1; letter-spacing: -.01em; }
+/* descenders (g, y) sit below the line box: padding so overflow: hidden doesn't cut them */
+.nx-head > span { display: block; flex: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-bottom: .14em; margin-bottom: -.14em; }
+.nx-when { color: var(--mute); font-size: .68em; }
+.nx--soon .nx-when { color: var(--c); }
+.nx--now .nx-when { color: inherit; opacity: .72; }
+.nx-what { font-style: italic; }
+.nx-meta { font-size: 18px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nx--now .nx-meta { color: inherit; opacity: .88; }
+/* the band: a line, nights 22–6 h, events as bars in their person's colour, the red "now" line */
+.nx-band { position: relative; flex: none; height: 42px; margin-top: 2px; }
+.nx-band > i { position: absolute; display: block; }
+.nx-line { left: 0; right: 0; top: 12px; height: 2px; background: currentColor; opacity: .18; }
+.nx-night { top: 2px; height: 22px; border-radius: 4px; background: currentColor; opacity: .06; }
+.nx-ev { top: 5px; height: 16px; min-width: 16px; border-radius: 8px; background: var(--c); opacity: .38; box-shadow: 0 0 0 2px var(--card); }
+.nx-ev.is-next { opacity: 1; }
+.nx-ev.is-past { opacity: .18; }
+.nx--soon .nx-ev { box-shadow: none; }
+.nx--now .nx-ev { box-shadow: 0 0 0 2px rgb(255 255 255 / .9); opacity: .9; }
+.nx--now .nx-ev.is-next { background: currentColor; box-shadow: none; }
+.nx-now { left: 0; top: 0; width: 3px; height: 26px; border-radius: 2px; background: var(--alert); }
+.nx--now .nx-now { background: currentColor; }
+.nx-tick { position: absolute; top: 28px; transform: translateX(-50%); font-size: 13px; font-weight: 700; font-stretch: 80%; letter-spacing: .06em; color: var(--mute); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.nx-tick::before { content: ''; position: absolute; left: 50%; top: -12px; width: 1px; height: 6px; background: currentColor; }
+.nx-tick.is-day { color: var(--ink-2); text-transform: uppercase; }
+.nx-tick.is-day::before { top: -26px; height: 22px; opacity: .45; }
+.nx-tick.is-now { left: 0; transform: none; color: var(--alert); text-transform: uppercase; }
+.nx-tick.is-now::before { display: none; }
+.nx--now .nx-tick, .nx--now .nx-tick.is-day, .nx--now .nx-tick.is-now { color: inherit; opacity: .75; }
+/* nothing left today: the card, not the ink block of the 7-day view */
+.hero--today { background: var(--card); color: var(--ink); }
+.hero--today .label { color: var(--ink-2); opacity: 1; }
+.hero--today .hero-title { font-size: 48px; line-height: 1.1; flex-shrink: 0; }
 
 /* ---------- agenda */
 .wk { height: 100%; display: flex; flex-direction: column; gap: 18px; overflow: hidden; position: relative; }
@@ -148,6 +197,8 @@ ha-card { font-family: var(--sans); color: var(--ink); -webkit-font-smoothing: a
 .wk-head { display: flex; align-items: baseline; gap: 10px; border-bottom: 2px solid var(--ink); padding-bottom: 6px; margin-bottom: 4px; }
 .wk-head b { font-size: 16px; font-weight: 800; font-stretch: 80%; text-transform: uppercase; letter-spacing: .08em; }
 .wk-head span { font-family: var(--serif); font-size: 21px; color: var(--mute); }
+/* events on Home open the Calendar (__frameGoEvent); the card itself has pointer-events: none */
+.wk-ev, .hero[data-from], .hero-ad { pointer-events: auto; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .wk-ev { display: grid; grid-template-columns: 82px 26px 1fr; align-items: center; column-gap: 12px; min-height: 38px; }
 .wk-ev .ev-t { font-size: 16px; font-weight: 800; font-stretch: 70%; font-variant-numeric: tabular-nums; color: var(--ink-2); text-transform: uppercase; letter-spacing: .04em; }
 .wk-t { font-size: 19px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -435,7 +486,7 @@ ha-card { font-family: var(--sans); color: var(--ink); -webkit-font-smoothing: a
 .rl-dyn ha-icon { --mdc-icon-size: 16px; width: 16px; height: 16px; color: #FFFFFF; }
 
 /* ---------- weather window: parts of the day in the head, 24 hours to swipe, the next days, today in numbers */
-.ced.dv.dv--wx { width: min(900px, calc(100vw - 48px)); }
+.ced.dv.dv--wx { width: min(1180px, calc(100vw - 48px)); }
 .dv-wrap:has(.dv--wx) { padding-top: 36px; }
 /* Sky (www/frame/wx/sky) behind the head, the parts of the day and the 24 hours, cards on it like frosted glass;
    is-dark = light text. It fades out softly behind the hours card (--fade) and ends under the temperature curve. */
@@ -849,6 +900,11 @@ ha-card { font-family: var(--sans); color: var(--ink); -webkit-font-smoothing: a
 .amb-row span { display: inline-flex; align-items: center; gap: 10px; }
 .amb-row ha-icon { --mdc-icon-size: 24px; width: 24px; height: 24px; filter: drop-shadow(.25rem .25rem 0 rgb(0 0 0 / .4)); }
 .amb-dot { width: 12px; height: 12px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 2px #FFFFFF; }
+/* Over the screensaver, bottom right with the margins of .amb: the timer bar (optional/timer) at the bottom, the mini
+   player (frame_media_ambient, optional/media) above it while the timer is on (80 px bar + 12 px gap). Display only. */
+.tmm.is-amb { right: 56px; bottom: 52px; cursor: default; }
+.mm.is-amb { left: auto; right: 56px; bottom: 52px; max-width: 440px; cursor: default; }
+.mm.is-amb.is-tm { bottom: 144px; }
 
 /* ---------- phone (< 768 px): one column, the page scrolls, the rail becomes a top bar */
 /* ---------- health window (optional/health, health.js): tiles with 30 days in the person's colour, rings, last night */
@@ -1031,6 +1087,14 @@ ha-card { font-family: var(--sans); color: var(--ink); -webkit-font-smoothing: a
   .wx-say { display: none; }
   .wx-top { padding: 0; }
   .hero { flex-direction: column; gap: 8px; }
+  .nx { padding: 18px 20px 12px 26px; gap: 8px; }
+  .nx--now { padding-left: 20px; }
+  .nx-top { position: static; max-width: none; flex-wrap: wrap; }
+  .nx-top .hero-foot { margin-left: 0; flex-wrap: wrap; }
+  .nx-head { font-size: 38px; flex: none; }
+  .nx-head > span { white-space: normal; }
+  .nx-meta { font-size: 16px; white-space: normal; }
+  .hero--today .hero-title { font-size: 40px; }
   .hero-title { font-size: 48px; white-space: normal; }
   .hero-count { font-size: 96px; align-items: flex-start; }
   .wk { height: auto; }

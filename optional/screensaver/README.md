@@ -6,7 +6,7 @@ A photo slideshow when nobody touches the screen, with Frame's clock on top: big
 
 ## Install
 
-1. Install **WallPanel** from HACS.
+1. Install **WallPanel** from the Marketplace.
 2. `./install.sh screensaver`
 3. Put your photos in a media folder, e.g. `/media/frame` (Media → Local media).
 4. Add this to `frame.yaml`, next to `kiosk_mode:`:

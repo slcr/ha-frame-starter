@@ -1,4 +1,4 @@
-// Planes overhead (optional/flights), from the Flightradar24 integration (HACS): when a new aircraft shows up in
+// Planes overhead (optional/flights), from the Flightradar24 integration (Marketplace): when a new aircraft shows up in
 // its sensor, a plane crosses the whole Frame screen in its real direction (north = up), as far from the centre
 // as it passes your home, for as long as you'd see it in the sky (higher than min_elevation above the horizon).
 // Jet, small plane, freighter or helicopter (with a spinning rotor); the shadow gets softer the higher it flies.

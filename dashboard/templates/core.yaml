@@ -47,7 +47,7 @@ frame_rail:
       [[[
         // frame.js older than these templates (not reinstalled, or the browser keeps the old one under the same
         // ?v=): one notice on top instead of only ButtonCardJSTemplateError cards. Raise with RUNTIME in frame.js.
-        const FRAME_RUNTIME = 2;
+        const FRAME_RUNTIME = 3;
         if (window.frame && (window.frame.runtime || 0) < FRAME_RUNTIME && !document.getElementById('frame-outdated')) {
           const note = document.createElement('div');
           note.id = 'frame-outdated';
@@ -209,8 +209,10 @@ frame_people:
         return `<div class="who">${rows}</div>`;
       ]]]
 
-# The next event from your calendars in the colour of its person, with a big countdown
-# (minutes until it starts, or minutes left while it runs). Today's all-day events as chips at the bottom.
+# Today's next event as a headline (when + what), with a band for the whole day below: every event of today as a
+# bar in its person's colour and a line for "now". Louder as it gets closer: calm (card with a colour stripe),
+# soon (60 minutes or less: tinted) and running (the person's colour). Today's all-day events sit top right.
+# Only today: what's on tomorrow is in the list below. Tap it (or a bar) to open the event in the Calendar.
 frame_next:
   template: frame
   update_timer: 30s
@@ -219,31 +221,49 @@ frame_next:
       [[[
         const fx = variables.fx;
         if (!fx) return '';
-        const now = new Date(), all = fx.agenda(7);
-        const next = all.find((e) => !e.all_day && e.to > now);
+        const now = new Date(), all = fx.agenda(7), d0 = fx.day0(now), d1 = fx.day0(now, 1);
+        const next = all.find((e) => !e.all_day && e.to > now && e.from < d1);
         const allDay = all.filter((e) => e.all_day && e.from <= now && e.to > now);
         const foot = allDay.length ? `<div class="hero-foot"><span class="label">${fx.t('today_all_day')}</span>
-          ${allDay.map((e) => `<span class="hero-ad"><i style="${fx.pstyle(fx.person(e.who))}"></i>${fx.esc(e.title)}</span>`).join('')}</div>` : '';
+          ${allDay.map((e) => `<span class="hero-ad"${fx.evData(e)}><i style="${fx.pstyle(fx.person(e.who))}"></i>${fx.esc(e.title)}</span>`).join('')}</div>` : '';
         if (!next) {
-          return `<div class="hero hero--empty"><div class="label">${fx.t('next_7_days')}</div>
-            <div class="hero-title">${fx.t('nothing_planned')}<br><i>${fx.t('enjoy')}</i></div>${foot}</div>`;
+          // had events today: they're over; otherwise the day was free
+          const had = all.some((e) => !e.all_day && e.to <= now && e.to > d0);
+          return `<div class="hero hero--empty hero--today" onclick="__frameGoEvent(event)">
+            <div class="label">${fx.t('today')}</div>
+            <div class="hero-title">${had ? `${fx.t('all_done')}<br><i>${fx.t('all_done_sub')}</i>` : `${fx.t('nothing_today')}<br><i>${fx.t('nothing_today_sub')}</i>`}</div>
+            ${foot}
+          </div>`;
         }
         const p = fx.person(next.who);
         const running = next.from <= now;
-        const today = fx.dayDiff(next.from, now) === 0;
         const mins = Math.round((next.from - now) / 60000), left = Math.round((next.to - now) / 60000);
-        const big = running
-          ? left < 100 ? `${left}<small>${fx.t('min_left')}</small>` : `${fx.time(next.to)}<small>${fx.t('until_time')}</small>`
-          : today && mins < 100 ? `${mins}<small>${fx.t('min')}</small>`
-          : `${fx.time(next.from)}<small>${today ? fx.t('today') : fx.dayLabel(next.from, now)}</small>`;
-        return `<div class="hero${foot ? ' hero--foot' : ''}" style="${fx.pstyle(p)}">
-          <div class="hero-main">
-            <div class="label">${running ? fx.t('happening') : fx.t('up_next')} · ${fx.esc(p.name)}</div>
-            <div class="hero-title">${fx.esc(next.title)}</div>
-            <div class="hero-meta">${fx.time(next.from)}–${fx.time(next.to)}${next.loc ? ' · ' + fx.esc(next.loc) : ''}</div>
-          </div>
-          <div class="hero-count num">${big}</div>
-          ${foot}
+        const tone = running ? 'now' : mins <= 60 ? 'soon' : 'calm';
+        const dur = (m) => (m < 100 ? `${m} ${fx.t('min')}` : `${Math.floor(m / 60)} ${fx.t('h')}${m % 60 ? ` ${m % 60} ${fx.t('min')}` : ''}`);
+        const when = running ? fx.t('now_left', dur(left)) : mins < 100 ? fx.t('in_time', dur(mins)) : fx.t('today_at', fx.time(next.from));
+        const meta = [running ? fx.t('since_until', fx.time(next.from), fx.time(next.to)) : `${fx.time(next.from)}–${fx.time(next.to)}`]
+          .concat(next.loc ? [fx.esc(next.loc)] : []).join(' · ');
+        // the band: today from 0 to 24 h, nights (0–6, 22–24) shaded, the "now" line moves with the clock
+        const H = 36e5, t0 = d0.getTime(), span = d1.getTime() - t0;
+        const pos = (t) => Math.max(0, Math.min(100, ((t - t0) / span) * 100));
+        const np = pos(now.getTime());
+        const nights = [[0, 6], [22, 24]].map(([a, b]) => `<i class="nx-night" style="left:${pos(t0 + a * H)}%;width:${pos(t0 + b * H) - pos(t0 + a * H)}%"></i>`);
+        // hour ticks, but not under the "now" label
+        const tick = (h) => (fx.h12 ? `${h % 12 || 12}${h < 12 ? 'a' : 'p'}` : h);
+        const marks = [3, 6, 9, 12, 15, 18, 21].filter((h) => Math.abs(h / 24 * 100 - np) > 6)
+          .map((h) => `<span class="nx-tick" style="left:${pos(t0 + h * H)}%">${tick(h)}</span>`);
+        const bars = all.filter((e) => !e.all_day && e.to > d0 && e.from < d1).map((e) => {
+          const l = pos(e.from.getTime()), w = Math.max(pos(e.to.getTime()) - l, 0);
+          const me = e.from.getTime() === next.from.getTime() && e.title === next.title;
+          return `<i class="nx-ev${me ? ' is-next' : ''}${e.to <= now ? ' is-past' : ''}" style="${fx.pstyle(fx.person(e.who))}left:${l}%;width:${w}%"${fx.evData(e)}></i>`;
+        }).join('');
+        const nowX = np < 4 ? '0' : np > 96 ? '-100%' : '-50%';
+        const band = `<div class="nx-band">${nights.join('')}<i class="nx-line"></i>${bars}<i class="nx-now" style="left:calc(${np}% - 1.5px)"></i>${marks.join('')}<span class="nx-tick is-now" style="left:${np}%;transform:translateX(${nowX})">${fx.t('now')}</span></div>`;
+        return `<div class="nx nx--${tone}" style="${fx.pstyle(p)}"${fx.evData(next)} onclick="__frameGoEvent(event)">
+          ${foot ? `<div class="nx-top">${foot}</div>` : ''}
+          <div class="nx-head"><span class="nx-when">${when}</span> <span class="nx-what">${fx.esc(next.title)}</span></div>
+          <div class="nx-meta">${fx.esc(p.name)} · ${meta}</div>
+          ${band}
         </div>`;
       ]]]
 
@@ -272,7 +292,7 @@ frame_agenda:
           const list = items.map((e) => {
             const p = fx.person(e.who), cur = !e.all_day && e.from <= now;
             const until = e.all_day && e.to > d1 ? `<small>${fx.t('until', `${fx.weekday(fx.day0(e.to, -1), 'short')} ${fx.dateShort(fx.day0(e.to, -1))}`)}</small>` : '';
-            return `<div class="wk-ev${cur ? ' is-now' : ''}">
+            return `<div class="wk-ev${cur ? ' is-now' : ''}"${fx.evData(e)}>
               <span class="ev-t">${e.all_day ? fx.t('all_day') : cur ? fx.t('now') : fx.time(e.from)}</span>
               ${fx.avatar(p, 26)}
               <span class="wk-t">${fx.esc(e.title)}${e.loc ? `<small>${fx.esc(e.loc)}</small>` : ''}${until}</span>
@@ -281,7 +301,7 @@ frame_agenda:
           blocks.push(`<div class="wk-day"><div class="wk-head"><b>${fx.dayLabel(d0, now)}</b><span>${fx.dateLong(d0)}</span></div>${list}</div>`);
         }
         if (!blocks.length) return `<div class="wk"><div class="free"><i>${fx.t('no_events')}</i> ${fx.t('no_events_sub')}</div></div>`;
-        return `<div class="wk">${blocks.join('')}<div class="wk-fade"></div></div>`;
+        return `<div class="wk" onclick="__frameGoEvent(event)">${blocks.join('')}<div class="wk-fade"></div></div>`;
       ]]]
 
 # Countdown to the next birthday or holiday, with painted pictures (www/frame/countdown). Tap it for the next
@@ -659,7 +679,7 @@ frame_openings:
         // candidates from the raw states, so the card only observes the contacts themselves
         const raw = (this._hass && this._hass.states) || hass.states;
         const ids = variables.entities.length ? variables.entities
-          : Object.keys(raw).filter((id) => id.startsWith('binary_sensor.') && ['door', 'window', 'garage_door'].includes(raw[id].attributes.device_class));
+          : fx.domIds(raw, 'binary_sensor').filter((id) => ['door', 'window', 'garage_door'].includes(raw[id].attributes.device_class));
         const contacts = ids.map((id) => states[id]).filter(Boolean);
         const name = (s) => String(s.attributes.friendly_name || s.entity_id);
         const openNow = contacts.filter((s) => s.state === 'on').sort((a, b) => new Date(a.last_changed) - new Date(b.last_changed));
